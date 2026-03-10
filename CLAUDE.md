@@ -120,4 +120,10 @@ This project uses OpenSpec for spec-driven development:
 - `/opsx:apply` — implement the tasks from a proposal
 - `/opsx:archive` — finalize and archive a completed change
 
+Before running `/opsx:apply`, always pull the latest `main` and create a new feature branch for the work:
+```bash
+git checkout main && git pull origin main
+git checkout -b feat/<change-name>
+```
+
 The full project specification is in `PROJECT.md` — consult it for detailed function signatures, data models, and edge case requirements.
