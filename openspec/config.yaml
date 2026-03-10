@@ -1,0 +1,51 @@
+schema: spec-driven
+
+context: |
+  ## Knowledge Base Chat Assistant
+
+  Full-stack RAG application. Users upload documents (PDF, Markdown, text),
+  ask natural language questions, and receive answers with source citations.
+
+  ### Tech Stack
+  Python 3.12+, FastAPI + Uvicorn, ChromaDB (local persistent), OpenAI API
+  (text-embedding-3-small for embeddings), Anthropic Claude API (claude-sonnet-4-20250514
+  for generation, claude-haiku-4-5-20251001 for re-ranking), Pydantic v2,
+  langchain-text-splitters, pypdf, python-dotenv, pytest + pytest-asyncio.
+
+  ### Architecture
+  Two separate pipelines:
+  - Ingestion: extract text → chunk (RecursiveCharacterTextSplitter, 500 chars, 50 overlap) → embed via OpenAI → store in ChromaDB
+  - Query: embed user question → cosine similarity search in ChromaDB → optional LLM re-rank → generate answer with Claude using retrieved context
+
+  ### Project Structure
+  All source code in src/ with one module per concern:
+  - config.py: Pydantic Settings, env vars
+  - models.py: all request/response schemas (IngestResponse, QueryRequest, QueryResponse, Citation, etc.)
+  - extractors.py: text extraction from PDF, Markdown, text, JSON files
+  - chunker.py: text splitting with configurable chunk_size and chunk_overlap
+  - embeddings.py: OpenAI embedding generation with batching (max 2048 per call)
+  - vector_store.py: ChromaDB collection CRUD, search, delete by source
+  - retriever.py: vector search + optional re-rank using Claude Haiku
+  - generator.py: answer generation using Claude Sonnet with RAG system prompt
+  - rag.py: orchestrates full ingest and query pipelines
+  - prompts.py: ALL prompt templates live here exclusively, no prompts in other modules
+  - main.py: FastAPI app with endpoints: POST /api/ingest, POST /api/query, GET /api/documents, DELETE /api/documents/{filename}, GET /api/health
+  Frontend: single index.html with chat UI, file upload drop zone, citation display, document sidebar.
+  Tests: pytest in tests/ with fixtures in tests/fixtures/.
+  Scripts: scripts/ingest.py for bulk CLI ingestion.
+
+  ### Conventions
+  - Prompts ONLY in src/prompts.py, never inline in other modules
+  - Pydantic models for every API request and response
+  - ChromaDB chunk IDs follow pattern: {source}_{chunk_index}
+  - Re-ranking falls back to vector search order on parse failure
+  - API errors: rate limits retry 3x with exponential backoff, auth errors exit, missing keys fail at startup
+  - File size limit: 50MB per upload
+  - Supported file types: .pdf, .md, .markdown, .txt, .json
+
+  ### Environment Variables
+  Required: ANTHROPIC_API_KEY, OPENAI_API_KEY
+  Optional: EMBEDDING_MODEL (default: text-embedding-3-small), GENERATION_MODEL (default: claude-sonnet-4-20250514), RERANK_MODEL (default: claude-haiku-4-5-20251001), CHROMA_DB_PATH (default: ./chroma_db), CHUNK_SIZE (default: 500), CHUNK_OVERLAP (default: 50)
+
+  ### Key Reference
+  See PROJECT.md for detailed module specs, function signatures, data model definitions, edge cases, error handling table, and test requirements.
